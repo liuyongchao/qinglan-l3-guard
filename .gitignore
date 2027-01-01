@@ -20,3 +20,17 @@
 !/templates/usr/local/sbin/l3-events
 !/templates/usr/libexec/rpcd/qinglan_l3
 !/templates/www/luci-static/resources/view/qinglan/l3_tunnel.js
+!/LICENSE.md
+!/LICENSES/
+!/LICENSES/*
+!/assets/
+!/assets/**
+!/examples/
+!/examples/*.example
+!/examples/direct-dnsmasq.conf
+!/templates/etc/init.d/l3-direct-dns
+!/activate.sh
+!/build.py
+!/Makefile
+!/tests/package.py
+!/MANIFEST

@@ -1,0 +1,155 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Qinglan V3 Wireless Editor Modal — Flagship 2-Panel Tabbed Architecture
+   - Default active tab: 热点与安全 (SSID, Security/Password, Network, Hidden, Roaming)
+   - Secondary tab: 物理射频 (Compact 4-Col Radio Telemetry + Clean 2x2 Frequency Grid)
+   - Zero redundant stacked headers, zero broken MAC wrapping, zero truncated dropdowns */
+
+body.ql-theme #modal_overlay > .modal.qwifi-editor.qf-dialog {
+  > h4:first-child {
+    gap: 10px !important;
+  }
+  > h4:first-child::before {
+    content: "";
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    background: var(--ql-accent);
+    mask: url("native-icons/wifi.svg") center / contain no-repeat;
+  }
+
+  /* Align all inputs, selects, 2x2 frequency grid, telemetry card & Save button to the same 24px right rail */
+  .cbi-value > .cbi-value-field {
+    max-width: none !important;
+  }
+
+  /* Primary Top Tab Bar (switches cleanly between 热点与安全 / 物理射频) */
+  > .qwifi-sections {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 24px !important;
+    padding: 0 24px !important;
+    border-bottom: 1px solid var(--ql-rule) !important;
+    background: light-dark(#fafbf9, #151e1b) !important;
+    > button {
+      margin: 0 !important;
+      padding: 0 2px !important;
+      height: 44px !important;
+      border: 0 !important;
+      border-bottom: 2px solid transparent !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      color: var(--ql-muted) !important;
+      font: 560 13.5px/1 var(--ql-sans) !important;
+      cursor: pointer;
+      transition: color .14s ease, border-color .14s ease;
+      &:hover { color: var(--ql-ink) !important; }
+      &[aria-current] {
+        color: var(--ql-accent) !important;
+        border-bottom-color: var(--ql-accent) !important;
+        font-weight: 650 !important;
+      }
+      &:focus-visible { outline: 2px solid var(--ql-focus); outline-offset: -3px; }
+    }
+  }
+
+  /* Hide inactive panel via CSS class only (LuCI parse/save still saves both panels!) */
+  [data-name="_device"].qwifi-panel-hidden {
+    display: none !important;
+  }
+
+  [data-name="_device"] {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .qwifi-tabs {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    /* Hide redundant section H3 already indicated by primary top tab */
+    > h3 {
+      display: none !important;
+    }
+    > .qf-tab-body {
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+    }
+  }
+
+  /* Sleek Compact 4-Column Radio Telemetry Card is owned cleanly by wireless-status.css */
+
+  /* Crisp Radio Enable/Disable Action Button */
+  [data-name="_toggle"] {
+    align-items: center !important;
+    > .cbi-value-title { padding-top: 0 !important; }
+    > .cbi-value-field button {
+      min-width: 88px !important;
+      height: 34px !important;
+      padding: 0 14px !important;
+      border-radius: 8px !important;
+      font-size: 13px !important;
+    }
+  }
+
+  /* Clean 2x2 Balanced Frequency / Band / Channel / Width Grid (Zero Truncation!) */
+  [data-name="_freq"] {
+    > .cbi-value-field {
+      max-width: none !important;
+    }
+    .cbi-value-title > br,
+    .cbi-value-field > div > br { display: none !important; }
+
+    .cbi-value-field > div:has(> label > select) {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 12px 16px !important;
+      width: 100% !important;
+
+      > .restricted_channel {
+        grid-column: 1 / -1;
+        margin: 0 !important;
+        padding: 8px 12px !important;
+        border-radius: 8px !important;
+        background: light-dark(#fff9ec, #251f13) !important;
+        color: light-dark(#82530d, #e7c07b) !important;
+        font: 460 12px/1.5 var(--ql-sans) !important;
+      }
+
+      > label {
+        float: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 5px !important;
+        margin: 0 !important;
+        color: var(--ql-muted) !important;
+        font: 540 12px/1.25 var(--ql-sans) !important;
+      }
+
+      > label > select {
+        width: 100% !important;
+        min-height: 38px !important;
+        height: 38px !important;
+      }
+    }
+  }
+}
+
+@media (max-width: 680px) {
+  body.ql-theme #modal_overlay > .modal.qwifi-editor.qf-dialog {
+    [data-name="_freq"] .cbi-value-field > div:has(> label > select) {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+  }
+}

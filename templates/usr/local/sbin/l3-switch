@@ -152,33 +152,26 @@ reconcile_openclash_macs() {
         desired_list="${desired_list} ${m}"
     done
 
-    # 1) Reconcile UCI openclash.config.lan_ac_black_macs only if changed
-    current_uci=$(uci -q get openclash.config.lan_ac_black_macs 2>/dev/null | tr ' ' '\n' | tr 'A-Z' 'a-z' | sed '/^$/d' | sort -u | tr '\n' ' ')
-    desired_sorted=$(printf "%s\n" $desired_list | sort -u | tr '\n' ' ')
-    if [ -f /etc/config/openclash ] && [ "$current_uci" != "$desired_sorted" ]; then
-        uci -q delete openclash.config.lan_ac_black_macs 2>/dev/null || true
-        for m in $desired_sorted; do
+    # Only add missing exclusions. Preserve administrator-managed entries.
+    dirty_macs=0
+    for m in $desired_list; do
+        if [ -f /etc/config/openclash ] &&
+           ! uci -q get openclash.config.lan_ac_black_macs | tr ' ' '\n' | grep -iqxF "$m"; then
             uci add_list openclash.config.lan_ac_black_macs="$m"
-        done
-        uci commit openclash
-    fi
-
-    # 2) Reconcile runtime nft set inet fw4 lan_ac_black_macs (if OpenClash initialized it)
-    if nft list set inet fw4 lan_ac_black_macs >/dev/null 2>&1; then
-        current_nft=$(nft list set inet fw4 lan_ac_black_macs 2>/dev/null | grep -Eo '([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}' | tr 'A-Z' 'a-z' | sort -u || true)
-        for m in $desired_sorted; do
-            printf "%s\n" "$current_nft" | grep -qxF "$m" || nft add element inet fw4 lan_ac_black_macs "{ $m }" 2>/dev/null || true
-        done
-        for m in $current_nft; do
-            [ -z "$m" ] && continue
-            printf "%s\n" $desired_sorted | grep -qxF "$m" || nft delete element inet fw4 lan_ac_black_macs "{ $m }" 2>/dev/null || true
-        done
-    fi
+            dirty_macs=1
+        fi
+        if nft list set inet fw4 lan_ac_black_macs >/dev/null 2>&1; then
+            nft get element inet fw4 lan_ac_black_macs "{ $m }" >/dev/null 2>&1 ||
+                nft add element inet fw4 lan_ac_black_macs "{ $m }"
+        fi
+    done
+    if [ "$dirty_macs" = 1 ]; then uci commit openclash; fi
 }
 
 remove_from_l3_state() {
     rem_ip="$1"
     [ -z "$rem_ip" ] && return 0
+    grep -qxF "$rem_ip" "$STATE_FILE" || return 0
     if [ -f "$STATE_FILE" ]; then
         grep -vxF "$rem_ip" "$STATE_FILE" > "${STATE_FILE}.tmp.$$" || true
         mv "${STATE_FILE}.tmp.$$" "$STATE_FILE"
@@ -193,7 +186,12 @@ remove_from_l3_state() {
 remove_from_direct_state() {
     rem_mac="$1"
     [ -z "$rem_mac" ] && return 0
-    if [ -f "$DIRECT_FILE" ]; then
+    if grep -iqxF "$rem_mac" "$DIRECT_FILE"; then
+        nft delete element inet fw4 lan_ac_black_macs "{ $rem_mac }" 2>/dev/null || :
+        if uci -q get openclash.config.lan_ac_black_macs | tr ' ' '\n' | grep -qxF "$rem_mac"; then
+            uci del_list openclash.config.lan_ac_black_macs="$rem_mac"
+            uci commit openclash
+        fi
         awk -v m="$rem_mac" 'tolower($0) != m' "$DIRECT_FILE" > "${DIRECT_FILE}.tmp.$$" || true
         mv "${DIRECT_FILE}.tmp.$$" "$DIRECT_FILE"
     fi
@@ -298,7 +296,7 @@ build_and_apply() {
 
     if [ -n "$CLIENTS" ]; then
         if ! nft list chain inet fw4 forward_lan 2>/dev/null | grep -q "l3-tunnel-forward"; then
-            nft insert rule inet fw4 forward_lan oifname "wg_us0" accept comment "l3-tunnel-forward"
+            nft 'insert rule inet fw4 forward_lan oifname "wg_us0" accept comment "l3-tunnel-forward"'
         fi
     fi
 
@@ -372,6 +370,11 @@ L3_BYPASS_HEAD
     }
 
     # HARD KILL-SWITCH: physically forbid L3 clients from leaking overseas IPv4 out WAN
+    chain tunnel_srcnat {
+        type nat hook postrouting priority srcnat + 1; policy accept;
+        oifname "wg_us0" ip saddr @l3_clients counter masquerade
+    }
+
     chain forward_killswitch {
         type filter hook forward priority filter - 5; policy accept;
         iifname "br-lan" ip saddr @l3_clients oifname { @WAN_SET@ } ip daddr @force_l3_v4 counter reject

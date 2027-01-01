@@ -1,0 +1,17 @@
+{
+  "log": { "level": "warn" },
+  "dns": {
+    "servers": [
+      { "type": "https", "tag": "tunnel-dns", "server": "1.1.1.1", "detour": "via-wg" }
+    ],
+    "final": "tunnel-dns",
+    "strategy": "ipv4_only"
+  },
+  "inbounds": [
+    { "type": "direct", "tag": "dns-in", "listen": "::", "listen_port": 10553 }
+  ],
+  "outbounds": [
+    { "type": "direct", "tag": "via-wg", "bind_interface": "wg_us0" }
+  ],
+  "route": { "rules": [ { "inbound": ["dns-in"], "action": "hijack-dns" } ] }
+}

@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as work:
         env['LAN_PREFIX'] = prefix
         subprocess.run(['sh', 'render.sh', dest], cwd=ROOT, env=env, check=True)
         files = [f for f in dest.rglob('*') if f.is_file()]
-        assert len(files) == 11
+        assert len(files) == 12
         for f in files:
             assert not re.search(r'@[A-Z_]+@', f.read_text()), f
         scripts = dest / 'usr/local/sbin'

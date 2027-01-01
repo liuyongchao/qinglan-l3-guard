@@ -1,0 +1,1277 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Qinglan Overview — Strictly aligned with L3 Tunnel's serious linear architecture:
+   1px hairline grid, deep-pine primary hero anchor, crisp tabular metrics, zero bloat. */
+
+/* Safety guard: ONLY hide native overview sections, H2 & duplicate container H2 AFTER .ql-ov is mounted!
+   Prevents a blank page while LuCI status/index.js loads asynchronously. */
+body.ql-theme #maincontent > .container:has(> #view.ov-overview > .ql-ov) > .ql-page-title,
+body.ql-theme #maincontent > .container:has(> #view.ov-overview > .ql-ov) > h2,
+.ql-theme #view.ov-overview:has(> .ql-ov) > h2,
+.ql-theme #view.ov-overview:has(> .ql-ov) > .cbi-section:not(.ov-keep),
+.ql-theme #view.ov-overview .cbi-section[data-ov-hidden-dup="true"],
+.ql-theme #view.ov-overview .cbi-section[data-ov-cat-hidden="true"] {
+  display: none !important;
+}
+.ql-theme #view.ov-overview.ov-show-native > .cbi-section:not(.ov-keep):not([data-ov-hidden-dup="true"]):not([data-ov-cat-hidden="true"]) {
+  display: block;
+}
+.ql-theme #view.ov-overview .ql-ov-native-grid .cbi-title h3 > span[data-indicator="poll-status"] {
+  display: none !important;
+}
+
+/* MacBook first-screen full-fill fit:
+   When native details are collapsed, distribute the 5 overview bands proportionally
+   across the full MacBook browser viewport height (zero awkward bottom void, zero scroll). */
+body.ql-theme[data-page="admin-status-overview"] {
+  --ql-page-top: 20px;
+}
+body.ql-theme[data-page="admin-status-overview"] #maincontent > .container {
+  padding-top: 20px !important;
+  padding-bottom: 20px !important;
+}
+
+@media (min-width: 1181px) and (min-height: 700px) {
+  body.ql-theme[data-page="admin-status-overview"] #view.ov-overview:not(.ov-show-native) > .ql-ov {
+    min-height: calc(100dvh - 96px);
+    grid-template-rows: auto minmax(168px, 1.08fr) minmax(160px, 1fr) minmax(180px, 1.15fr) auto;
+    gap: 18px !important;
+  }
+  body.ql-theme[data-page="admin-status-overview"] #view.ov-overview:not(.ov-show-native) .ql-ov-section {
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+  }
+  body.ql-theme[data-page="admin-status-overview"] #view.ov-overview:not(.ov-show-native) .ql-ov-services-grid,
+  body.ql-theme[data-page="admin-status-overview"] #view.ov-overview:not(.ov-show-native) .ql-ov-hw-grid {
+    height: 100%;
+    align-items: stretch;
+  }
+  body.ql-theme[data-page="admin-status-overview"] #view.ov-overview:not(.ov-show-native) .ql-ov-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  body.ql-theme[data-page="admin-status-overview"] #view.ov-overview:not(.ov-show-native) .ql-ov-ports {
+    flex: 1 1 auto;
+    align-content: center;
+    padding: 16px 20px;
+  }
+  body.ql-theme[data-page="admin-status-overview"] #view.ov-overview:not(.ov-show-native) .ql-ov-port {
+    padding: 14px 8px;
+  }
+  body.ql-theme[data-page="admin-status-overview"] #view.ov-overview:not(.ov-show-native) .ql-ov-wifi-list {
+    flex: 1 1 auto;
+    align-content: stretch;
+    grid-auto-rows: 1fr;
+  }
+  body.ql-theme[data-page="admin-status-overview"] #view.ov-overview:not(.ov-show-native) .ql-ov-wifi-row {
+    padding: 14px 20px;
+  }
+}
+
+body.ql-theme #view > .ql-ov,
+.ql-ov {
+  --ov-bg: var(--ql-bg, light-dark(#f6f7f4, #121b19));
+  --ov-paper: var(--ql-paper, light-dark(#ffffff, #1a2421));
+  --ov-soft: var(--ql-soft, light-dark(#eef2ed, #27352e));
+  --ov-line: var(--ql-line, light-dark(#d9dfda, #35453e));
+  --ov-rule: var(--ql-rule, light-dark(#e6eae5, #2e3c34));
+  --ov-ink: var(--ql-ink, light-dark(#182925, #e6eee9));
+  --ov-muted: var(--ql-muted, light-dark(#566963, #b1beb7));
+  --ov-accent: var(--ql-accent, light-dark(#116653, #a0dfb9));
+  --ov-tint: var(--ql-tint, light-dark(#dfefe7, #244335));
+  --ov-action: var(--ql-action, light-dark(#17604d, #28624d));
+  --ov-on-action: var(--ql-on-action, #f5fcf6);
+  --ov-direct: light-dark(#9a5514, #f0bc74);
+  --ov-direct-bg: light-dark(#fdf3e4, #34291c);
+  --ov-direct-border: light-dark(#e5c492, #634b2c);
+  --ov-sans: var(--ql-sans, Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif);
+  --ov-mono: var(--ql-mono, "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px !important;
+  min-width: 0;
+  color: var(--ov-ink);
+  font-family: var(--ov-sans);
+}
+
+.ql-ov *,
+.ql-ov *::before,
+.ql-ov *::after {
+  box-sizing: border-box;
+}
+
+/* 1. Page Header — identical rhythm to L3 Tunnel */
+.ql-ov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.ql-ov-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 3px;
+  color: var(--ov-muted);
+  font: 500 12px/1.35 var(--ov-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ql-ov-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--ov-muted);
+}
+
+.ql-ov-head h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ov-ink);
+  font: 720 clamp(24px, 2.2vw, 29px)/1.16 var(--ov-sans);
+  letter-spacing: -.045em;
+}
+
+.ql-ov-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ql-ov-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 1px solid var(--ov-line);
+  border-radius: 8px;
+  background: var(--ov-paper);
+  color: var(--ov-ink);
+  font: 580 13px/1.3 var(--ov-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+
+.ql-ov-btn:hover {
+  background: var(--ov-soft);
+  border-color: var(--ov-accent);
+  color: var(--ov-ink);
+}
+
+/* 2. Top 4-Card Summary Grid — balanced 16px separation sized for MacBook screen */
+.ql-ov-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Hero Card (Domestic Public WAN IP) — identical deep pine styling to .ql-l3-hero */
+.ql-ov-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  overflow: hidden;
+  border: 1px solid light-dark(#1e463b, #315244);
+  border-radius: 14px;
+  background: linear-gradient(114deg, #153c32 0%, #184236 62%, #214e40 100%);
+  color: #edf6ef;
+  box-shadow: 0 2px 8px rgb(16 39 29 / 8%);
+}
+
+.ql-ov-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: radial-gradient(circle, rgb(183 226 190 / 20%) 1px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: linear-gradient(95deg, transparent 26%, #000 100%);
+  pointer-events: none;
+}
+
+.ql-ov-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ql-ov-state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border: 1px solid rgb(191 228 198 / 28%);
+  border-radius: 999px;
+  background: rgb(218 255 226 / 10%);
+  color: #e9f9ec;
+  font: 600 12px/1.35 var(--ov-sans);
+}
+
+.ql-ov-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #78e0a3;
+  box-shadow: 0 0 0 3px rgb(120 224 163 / 22%);
+}
+
+.ql-ov-iface-chip {
+  color: #bed8ca;
+  font: 500 12px/1.4 var(--ov-mono);
+}
+
+.ql-ov-ip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+}
+
+.ql-ov-ip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ql-ov-ip-block small {
+  display: block;
+  margin-bottom: 2px;
+  color: #b5d1c1;
+  font: 500 11.5px/1.3 var(--ov-sans);
+}
+
+.ql-ov-ip-value {
+  margin: 0;
+  color: #ffffff;
+  font: 640 clamp(24px, 2.2vw, 31px)/1.15 var(--ov-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+
+.ql-ov-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid rgb(191 228 198 / 32%);
+  border-radius: 7px;
+  background: rgb(16 44 35 / 60%);
+  color: #e6f7eb;
+  font: 560 12px/1 var(--ov-sans);
+  cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease, opacity .12s ease;
+}
+
+.ql-ov-copy-btn:hover:not(:disabled) {
+  background: rgb(218 255 226 / 16%);
+  border-color: rgb(191 228 198 / 60%);
+}
+
+.ql-ov-copy-btn:disabled {
+  opacity: .64;
+  cursor: wait;
+}
+
+.ql-ov-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ql-ov-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid rgb(191 228 198 / 22%);
+  border-radius: 6px;
+  background: rgb(16 44 35 / 52%);
+  color: #d6ecdd;
+  font: 500 11.5px/1.35 var(--ov-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.ql-ov-tag[hidden] {
+  display: none !important;
+}
+
+a.ql-ov-tag {
+  margin-inline-start: auto;
+  font-family: var(--ov-sans);
+  font-weight: 580;
+  color: #a9e6c1;
+}
+
+a.ql-ov-tag:hover {
+  background: rgb(218 255 226 / 14%);
+  border-color: rgb(191 228 198 / 45%);
+}
+
+/* Stat Cards 2, 3, 4 — crisp 1px white architectural cards */
+.ql-ov-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--ov-line);
+  border-radius: 14px;
+  background: var(--ov-paper);
+}
+
+.ql-ov-stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ql-ov-stat-label {
+  color: var(--ov-muted);
+  font: 560 12.5px/1.3 var(--ov-sans);
+}
+
+.ql-ov-stat-link {
+  color: var(--ov-accent);
+  font: 560 12px/1.3 var(--ov-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ql-ov-stat-link:hover {
+  text-decoration: underline;
+}
+
+.ql-ov-kv-list {
+  display: grid;
+  gap: 6px;
+}
+
+.ql-ov-kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ov-muted);
+}
+
+.ql-ov-kv > span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ql-ov-kv strong {
+  color: var(--ov-ink);
+  font: 640 16px/1.25 var(--ov-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ql-ov-kv strong.is-accent { color: var(--ov-accent); }
+.ql-ov-kv strong.is-direct { color: var(--ov-direct); }
+
+.ql-ov-stat-foot {
+  padding-top: 8px;
+  border-top: 1px solid var(--ov-rule);
+  color: var(--ov-muted);
+  font: 480 12px/1.4 var(--ov-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ql-ov-bars {
+  display: grid;
+  gap: 9px;
+}
+
+.ql-ov-bar-row {
+  display: grid;
+  gap: 4px;
+}
+
+.ql-ov-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  font: 500 12.5px/1.3 var(--ov-sans);
+  color: var(--ov-muted);
+}
+
+.ql-ov-bar-meta strong {
+  color: var(--ov-ink);
+  font: 620 12.5px/1.3 var(--ov-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ql-ov-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ov-soft);
+  overflow: hidden;
+}
+
+.ql-ov-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ov-accent);
+  transition: width .25s ease;
+}
+
+/* 3. Services Section — independent separated 1px cards */
+.ql-ov-section {
+  display: grid;
+  gap: 10px;
+}
+
+.ql-ov-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ql-ov-section-head h2 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ov-ink);
+  font: 660 15px/1.35 var(--ov-sans);
+  letter-spacing: -.01em;
+}
+
+.ql-ov-panel {
+  border: 1px solid var(--ov-line);
+  border-radius: 14px;
+  background: var(--ov-paper);
+  overflow: hidden;
+}
+
+.ql-ov-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--ov-rule);
+}
+
+.ql-ov-panel-head h2,
+.ql-ov-panel-head h3 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ov-ink);
+  font: 640 14.5px/1.35 var(--ov-sans);
+  letter-spacing: -.01em;
+}
+
+.ql-ov-panel-meta {
+  color: var(--ov-muted);
+  font: 480 12px/1.3 var(--ov-sans);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ql-ov-services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 14px;
+}
+
+.ql-ov-svc {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid var(--ov-line);
+  border-radius: 12px;
+  background: var(--ov-paper);
+  color: var(--ov-ink);
+  text-decoration: none;
+  transition: border-color .12s ease, background-color .12s ease;
+}
+
+.ql-ov-svc:hover {
+  border-color: var(--ov-accent);
+  background: var(--ov-paper);
+}
+
+.ql-ov-svc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ql-ov-svc-name {
+  font: 640 13.5px/1.35 var(--ov-sans);
+  color: var(--ov-ink);
+}
+
+.ql-ov-svc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid var(--ov-line);
+  border-radius: 6px;
+  background: var(--ov-soft);
+  color: var(--ov-muted);
+  font: 560 11px/1.3 var(--ov-sans);
+  white-space: nowrap;
+}
+
+.ql-ov-svc-badge.is-ok {
+  border-color: color-mix(in srgb, var(--ov-accent) 32%, var(--ov-line));
+  background: var(--ov-tint);
+  color: var(--ov-accent);
+}
+
+.ql-ov-svc-badge.is-warn {
+  border-color: var(--ov-direct-border);
+  background: var(--ov-direct-bg);
+  color: var(--ov-direct);
+}
+
+.ql-ov-svc-desc {
+  margin: 6px 0 0;
+  color: var(--ov-muted);
+  font: 460 12px/1.42 var(--ov-sans);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ql-ov-svc-go {
+  color: var(--ov-accent);
+  font: 580 12px/1.2 var(--ov-sans);
+}
+
+/* 4. Hardware Split Row (Ports + Wireless) */
+.ql-ov-hw-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.ql-ov-hw-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ql-ov-hw-grid[hidden],
+.ql-ov-panel[hidden],
+.ql-ov-btn[hidden],
+.ql-ov-copy-btn[hidden] {
+  display: none !important;
+}
+
+.ql-ov-ports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 10px;
+  padding: 13px 16px;
+}
+
+.ql-ov-port {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border: 1px solid var(--ov-rule);
+  border-radius: 10px;
+  background: var(--ov-bg);
+  text-align: center;
+}
+
+.ql-ov-port.is-up {
+  border-color: color-mix(in srgb, var(--ov-accent) 30%, var(--ov-line));
+  background: var(--ov-paper);
+}
+
+.ql-ov-port-frame {
+  width: 28px;
+  height: 22px;
+  border: 1.5px solid var(--ov-line);
+  border-radius: 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 3px;
+  background: var(--ov-bg);
+}
+
+.ql-ov-port.is-up .ql-ov-port-frame {
+  border-color: var(--ov-accent);
+  background: var(--ov-tint);
+}
+
+.ql-ov-port-pins {
+  width: 14px;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--ov-line);
+}
+
+.ql-ov-port.is-up .ql-ov-port-pins {
+  background: var(--ov-accent);
+}
+
+.ql-ov-port-name {
+  font: 640 12px/1.2 var(--ov-mono);
+  color: var(--ov-ink);
+  text-transform: uppercase;
+}
+
+.ql-ov-port-speed {
+  font: 500 11.5px/1.2 var(--ov-mono);
+  color: var(--ov-muted);
+}
+
+.ql-ov-port.is-up .ql-ov-port-speed {
+  color: var(--ov-accent);
+  font-weight: 600;
+}
+
+.ql-ov-wifi-list {
+  display: grid;
+}
+
+.ql-ov-wifi-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--ov-rule);
+}
+
+.ql-ov-wifi-row:last-child {
+  border-bottom: 0;
+}
+
+.ql-ov-wifi-ssid {
+  font: 620 13.5px/1.3 var(--ov-sans);
+  color: var(--ov-ink);
+}
+
+.ql-ov-wifi-band {
+  margin-top: 2px;
+  color: var(--ov-muted);
+  font: 480 12px/1.3 var(--ov-mono);
+}
+
+.ql-ov-wifi-count {
+  font: 620 13px/1.3 var(--ov-mono);
+  color: var(--ov-ink);
+  white-space: nowrap;
+}
+
+/* 5. Native LuCI Details Disclosure & Architectural Expanded Workspace */
+.ql-ov-native-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 16px;
+  border: 1px solid var(--ov-line);
+  border-radius: 10px;
+  background: var(--ov-paper);
+  color: var(--ov-muted);
+  font: 500 12.5px/1.4 var(--ov-sans);
+}
+
+.ql-ov-native-drawer[hidden] {
+  display: none !important;
+}
+
+/* Zero outer wrapper box — sits flat on canvas just like the top dashboard! */
+.ql-ov-native-drawer {
+  display: grid;
+  gap: 16px;
+  padding: 6px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-anchor: none;
+}
+
+.ql-ov-native-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--ov-rule);
+}
+
+.ql-ov-native-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.ql-ov-native-title strong {
+  color: var(--ov-ink);
+  font: 660 15.5px/1.3 var(--ov-sans);
+  letter-spacing: -.01em;
+}
+
+.ql-ov-native-title span {
+  color: var(--ov-muted);
+  font: 460 12.5px/1.3 var(--ov-sans);
+}
+
+.ql-ov-native-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid light-dark(#d4dfd6, #293831);
+  border-radius: 10px;
+  background: light-dark(#eaf0eb, #111916);
+}
+
+.ql-ov-native-tabs button {
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ov-muted);
+  font: 550 12.5px/1 var(--ov-sans);
+  cursor: pointer;
+  transition: color .14s ease, background-color .14s ease, border-color .14s ease;
+}
+
+.ql-ov-native-tabs button:hover {
+  color: var(--ov-ink);
+}
+
+.ql-ov-native-tabs button[aria-pressed="true"] {
+  border-color: light-dark(#c0d3c5, #3e6252);
+  background: light-dark(#ffffff, #22362e);
+  color: light-dark(#154c38, #e6f7ec);
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgb(10 35 20 / 12%);
+}
+
+.ql-ov-native-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+  overflow-anchor: none;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid > .cbi-section:not([data-ov-hidden-dup="true"]):not([data-ov-cat-hidden="true"]):not([data-ov-empty="true"]) {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--ov-line) !important;
+  border-radius: 14px !important;
+  background: var(--ov-paper) !important;
+  overflow: hidden;
+  box-shadow: none !important;
+  animation: none !important;
+  transition: none !important;
+  overflow-anchor: none;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid > .cbi-section:is([data-ov-hidden-dup="true"], [data-ov-cat-hidden="true"], [data-ov-empty="true"]) {
+  display: none !important;
+}
+
+.ql-ov-native-grid > .cbi-section.is-wide {
+  grid-column: 1 / -1;
+}
+
+.ql-ov-native-grid > .cbi-section > .cbi-title,
+.ql-ov-native-grid > .cbi-section > h3 {
+  flex: 0 0 auto;
+  padding: 13px 20px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--ov-rule) !important;
+  background: transparent !important;
+}
+
+.ql-ov-native-grid > .cbi-section > .cbi-title > h3,
+.ql-ov-native-grid > .cbi-section > h3 {
+  color: var(--ov-ink) !important;
+  font: 640 14px/1.3 var(--ov-sans) !important;
+}
+
+.ql-ov-native-grid > .cbi-section > .cbi-title > h3 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.ql-ov-native-grid > .cbi-section > div:not(.cbi-title) {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 14px 20px 18px !important;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-inline: contain;
+}
+
+/* Sub-section headings inside DHCP (活跃 DHCPv4/v6 租约) & Wireless (已关联站点) */
+.ql-ov-native-grid > .cbi-section > div:not(.cbi-title) > h3 {
+  margin: 20px 0 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ov-muted) !important;
+  font: 640 12.5px/1.3 var(--ov-sans) !important;
+  letter-spacing: .02em;
+}
+
+.ql-ov-native-grid > .cbi-section > div:not(.cbi-title) > h3:first-child {
+  margin-top: 0 !important;
+}
+
+/* Kill ALL Argon cascade.css zebra stripes on EVERY native overview table! */
+.ql-ov-native-grid table.table,
+.ql-ov-native-grid table.table tr,
+.ql-ov-native-grid table.table .tr,
+.ql-ov-native-grid table.table tr:nth-child(odd),
+.ql-ov-native-grid table.table tr:nth-child(even),
+.ql-ov-native-grid table.table .tr:nth-child(odd),
+.ql-ov-native-grid table.table .tr:nth-child(even) {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* 2-Column KV Tables (系统, 内存, 存储, 活动连接) */
+.ql-ov-native-grid table.table {
+  width: 100%;
+  margin: 0 !important;
+  border: 0 !important;
+  border-collapse: collapse;
+}
+
+.ql-ov-native-grid table.table:not(:has(th, .th, .table-titles)) tr {
+  border-bottom: 1px solid var(--ov-rule);
+}
+
+.ql-ov-native-grid table.table:not(:has(th, .th, .table-titles)) tr:last-child {
+  border-bottom: 0;
+}
+
+.ql-ov-native-grid table.table:not(:has(th, .th, .table-titles)) td {
+  padding: 10px 0 !important;
+  font-size: 13px !important;
+  line-height: 1.45;
+  color: var(--ov-ink) !important;
+  vertical-align: middle;
+  background: transparent !important;
+}
+
+.ql-ov-native-grid table.table:not(:has(th, .th, .table-titles)) td:first-child {
+  color: var(--ov-muted) !important;
+  width: 28%;
+  min-width: 84px;
+  padding-inline-end: 16px !important;
+  font-weight: 520;
+  white-space: nowrap;
+}
+
+.ql-ov-native-grid table.table:not(:has(th, .th, .table-titles)) td:last-child {
+  font-family: var(--ov-mono);
+  font-size: 12.5px !important;
+  font-variant-numeric: tabular-nums;
+  text-align: end !important;
+  overflow-wrap: anywhere;
+}
+
+/* Multi-Column Data Tables (DHCPv4/v6 租约, 已关联站点) */
+.ql-ov-native-grid table.table:has(th, .th, .table-titles) {
+  border: 1px solid var(--ov-rule) !important;
+  border-radius: 10px !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  overflow: hidden;
+}
+
+.ql-ov-native-grid table.table:has(th, .th, .table-titles) :is(th, .th) {
+  padding: 9px 12px !important;
+  border-bottom: 1px solid var(--ov-rule) !important;
+  background: light-dark(#f6f9f7, #141e1b) !important;
+  color: var(--ov-muted) !important;
+  font: 620 11.5px/1.3 var(--ov-sans) !important;
+  text-align: start !important;
+  white-space: nowrap !important;
+}
+
+.ql-ov-native-grid table.table:has(th, .th, .table-titles) :is(td, .td) {
+  padding: 10px 12px !important;
+  border-bottom: 1px solid var(--ov-rule) !important;
+  background: transparent !important;
+  color: var(--ov-ink) !important;
+  font: 480 12.5px/1.45 var(--ov-mono) !important;
+  font-variant-numeric: tabular-nums;
+  text-align: start !important;
+  vertical-align: middle !important;
+  word-break: break-word;
+}
+
+/* Keep fluctuating Wi-Fi RX/TX rate, signal & DHCP lease countdown cells single-line so poll ticks never change row height */
+.ql-ov-native-grid #wifi_assoclist_table :is(td, .td):nth-child(2),
+.ql-ov-native-grid #wifi_assoclist_table :is(td, .td):nth-child(4),
+.ql-ov-native-grid #wifi_assoclist_table :is(td, .td):nth-child(5),
+.ql-ov-native-grid #wifi_assoclist_table :is(td, .td):nth-child(5) > span,
+.ql-ov-native-grid #wifi_assoclist_table :is(td, .td):nth-child(5) > span > span,
+.ql-ov-native-grid #status_leases :is(td, .td):nth-child(2),
+.ql-ov-native-grid #status_leases :is(td, .td):nth-child(3),
+.ql-ov-native-grid #status_leases :is(td, .td):nth-child(5),
+.ql-ov-native-grid #status_leases6 :is(td, .td):nth-child(4) {
+  white-space: nowrap !important;
+  word-break: normal !important;
+}
+
+.ql-ov-native-grid table.table:has(th, .th, .table-titles) :is(th, .th):last-child,
+.ql-ov-native-grid table.table:has(th, .th, .table-titles) :is(td, .td):last-child:has(button, .cbi-button) {
+  text-align: end !important;
+}
+
+.ql-ov-native-grid table.table:has(th, .th, .table-titles) :is(tr, .tr):last-child :is(td, .td) {
+  border-bottom: 0 !important;
+}
+
+.ql-ov-native-grid table.table:has(th, .th, .table-titles) :is(td, .td):first-child {
+  font-family: var(--ov-sans) !important;
+  font-weight: 560 !important;
+  width: auto !important;
+}
+
+.ql-ov-native-grid table.table:has(th, .th, .table-titles) :is(tr, .tr):hover :is(td, .td) {
+  background: light-dark(#fafcfa, #17221e) !important;
+}
+
+.ql-ov-native-grid table.table .cbi-button,
+.ql-ov-native-grid table.table button {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+  font: 560 12px/1 var(--ov-sans) !important;
+  white-space: nowrap !important;
+}
+
+/* Minimalist Top-Dashboard-Matched 6px Linear Progress Meters (Zero Chunky Tubes!) */
+.ql-ov-native-grid .cbi-progressbar {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+}
+
+.ql-ov-native-grid .cbi-progressbar::before {
+  content: "" !important;
+  position: absolute !important;
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 2px !important;
+  height: 5px !important;
+  border-radius: 999px !important;
+  background: light-dark(#e6ece8, #202d28) !important;
+}
+
+.ql-ov-native-grid .cbi-progressbar > div {
+  position: absolute !important;
+  top: auto !important;
+  left: 0 !important;
+  bottom: 2px !important;
+  height: 5px !important;
+  max-width: 100% !important;
+  border-radius: 999px !important;
+  background: var(--ov-accent) !important;
+  box-shadow: none !important;
+  transition: width .25s ease;
+}
+
+.ql-ov-native-grid .cbi-progressbar::after {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  left: 0 !important;
+  bottom: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  padding: 0 !important;
+  line-height: 1.2 !important;
+  font: 560 12px/1.2 var(--ov-mono) !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--ov-ink) !important;
+}
+
+/* Network & Wireless Structured Flat Sub-Panels (ZERO Argon Muddy Grey, ZERO 4-Layer Nesting!) */
+.ql-ov-native-grid .network-status-table {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 14px !important;
+  margin: 0 0 12px !important;
+}
+
+.ql-ov-native-grid .network-status-table:last-child {
+  margin-bottom: 0 !important;
+}
+
+.ql-ov-native-grid > .cbi-section.is-wide .network-status-table {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--ov-rule) !important;
+  border-radius: 10px !important;
+  background: light-dark(#fafcfa, #121b18) !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 9px 14px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--ov-rule) !important;
+  border-radius: 9px 9px 0 0 !important;
+  background: light-dark(#f2f6f3, #17221e) !important;
+  color: var(--ov-ink) !important;
+  font: 640 12.5px/1.3 var(--ov-sans) !important;
+  text-align: start !important;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox-head.active {
+  background: light-dark(#eaf4ee, #182721) !important;
+  color: var(--ov-accent) !important;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox-head strong {
+  color: inherit !important;
+  font-weight: 650 !important;
+}
+
+.ql-ov-head-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--ov-rule);
+  border-radius: 6px;
+  background: var(--ov-paper);
+  color: var(--ov-muted);
+  font: 520 11.5px/1.35 var(--ov-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Override Argon cascade.css muddy grey --iface-body-bg AND height:100% clipping! */
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox-body {
+  display: block !important;
+  height: auto !important;
+  padding: 12px 14px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--ov-ink) !important;
+  font: 460 12.5px/1.6 var(--ov-mono) !important;
+  text-align: start !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox-body > div:not(.ql-ov-net-kv, .ql-ov-radio-grid) {
+  display: block !important;
+  height: auto !important;
+  margin-top: 8px !important;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox.is-polished .ifacebox-body > :not(.ql-ov-net-kv, .ql-ov-radio-grid) {
+  display: none !important;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox-body strong {
+  display: inline !important;
+  color: var(--ov-muted) !important;
+  font: 520 12px/1.4 var(--ov-sans) !important;
+  margin-inline-end: 6px;
+}
+
+/* Clean structured 2-column KV grid rendered inside polished Network & Wireless cards */
+.ql-ov-net-kv {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+}
+
+.ql-ov-net-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 5px 0;
+  border-bottom: 1px solid light-dark(rgb(18 42 32 / 6%), rgb(255 255 255 / 5%));
+}
+
+.ql-ov-net-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ql-ov-net-row:first-child {
+  padding-top: 0;
+}
+
+.ql-ov-net-k {
+  flex: 0 0 auto;
+  color: var(--ov-muted);
+  font: 500 12px/1.4 var(--ov-sans);
+  white-space: nowrap;
+}
+
+.ql-ov-net-v {
+  min-width: 0;
+  color: var(--ov-ink);
+  font: 500 12.5px/1.45 var(--ov-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+/* Wireless Radio 2-Column Compact Specs Grid */
+.ql-ov-radio-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px 20px !important;
+}
+
+.ql-ov-radio-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ql-ov-radio-cell small {
+  color: var(--ov-muted);
+  font: 500 11px/1.3 var(--ov-sans);
+}
+
+.ql-ov-radio-cell strong {
+  display: block !important;
+  margin: 0 !important;
+  color: var(--ov-ink) !important;
+  font: 580 12.5px/1.4 var(--ov-mono) !important;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Fallback clean styling for any unpolished .ifacebadge */
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox-body .ifacebadge {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+  max-width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 6px 10px !important;
+  border: 1px solid var(--ov-rule) !important;
+  border-radius: 8px !important;
+  background: var(--ov-paper) !important;
+  color: var(--ov-ink) !important;
+  font: 500 12px/1.5 var(--ov-mono) !important;
+  white-space: normal !important;
+  box-shadow: none !important;
+}
+
+body.ql-theme #view.ov-overview .ql-ov-native-grid .ifacebox-body .ifacebadge > img {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+}
+
+.ql-ov-native-grid .ifacebox-body span[data-up="port_down"]:empty::after {
+  content: "空闲";
+  color: var(--ov-muted);
+}
+
+@media (max-width: 980px) {
+  .ql-ov-native-grid { grid-template-columns: minmax(0, 1fr); }
+  .ql-ov-native-grid > .cbi-section.is-wide .network-status-table { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+@media (max-width: 1180px) {
+  .ql-ov-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ql-ov-hero { grid-column: 1 / -1; }
+  .ql-ov-services-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ql-ov-svc { border-bottom: 1px solid var(--ov-rule); }
+  .ql-ov-hw-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 680px) {
+  .ql-ov-summary { grid-template-columns: minmax(0, 1fr); }
+  .ql-ov-services-grid { grid-template-columns: minmax(0, 1fr); }
+  .ql-ov-svc { border-inline-end: 0; }
+  .ql-ov-ports { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ql-ov-port { border-bottom: 1px solid var(--ov-rule); }
+}

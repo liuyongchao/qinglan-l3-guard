@@ -8,3 +8,10 @@ root/usr/libexec/rpcd/qinglan_l3, htdocs/luci-static/resources/view/qinglan/l3_t
 Changes include automatic device enrollment, DHCP conflict checks, routing
 guards, startup error handling, network parameterization and interface text.
 This independent add-on does not distribute the original theme or its assets.
+
+Bundled Qinglan 2.1.0 theme files in assets/ are from the same upstream
+commit. htdocs maps to www, ucode to usr/share/ucode/luci, and root to
+the filesystem root. The two modified L3 modules replace their originals.
+The direct DNS service, its configuration and example files are derived
+from extras/l3-tunnel. See LICENSE.md, LICENSES/ and the component notices.
+The theme pages-redesign.js firmware labels were generalized.
