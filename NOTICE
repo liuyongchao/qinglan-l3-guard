@@ -1,0 +1,10 @@
+Qinglan L3 Guard
+Modified components from Qinglan, by ywachao and contributors
+https://github.com/ywachao/openwrt_luci_ui/tree/391d123a0f757494d0862fff36334e19a67df2d7
+Apache License 2.0. See LICENSE.
+
+Adapted files: extras/l3-tunnel/l3-switch, extras/l3-tunnel/l3-tunnel.init,
+root/usr/libexec/rpcd/qinglan_l3, htdocs/luci-static/resources/view/qinglan/l3_tunnel.js.
+Changes include automatic device enrollment, DHCP conflict checks, routing
+guards, startup error handling, network parameterization and interface text.
+This independent add-on does not distribute the original theme or its assets.

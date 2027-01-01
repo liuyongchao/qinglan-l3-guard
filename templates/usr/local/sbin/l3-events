@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+state=/etc/l3-tunnel/enabled-clients.txt
+lock=/var/lock/l3-switch.lock
+if [ "${1:-}" = repair ]; then
+    addr=$2
+    grep -Fxq "$addr" "$state" || exit 0
+    if ! ip -4 rule show pref 110 | grep -Fq "from $addr prohibit"; then
+        ip -4 rule add pref 110 from "$addr" prohibit
+        logger -t l3-events "restored fail-closed route for $addr"
+    fi
+    exec /usr/local/sbin/l3-guard check
+fi
+umask 077
+base=$(mktemp -d /tmp/l3-events.XXXXXX)
+mkfifo "$base/netlink"
+ip -4 monitor rule > "$base/netlink" &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || :; rm -f "$base/netlink"; rmdir "$base"' EXIT
+trap 'exit 0' INT TERM
+while read -r action priority from addr type rest; do
+    [ "$action $priority $from $type" = "Deleted 110: from prohibit" ] || continue
+    case "$addr" in @LAN@.*) ;; *) continue;; esac
+    grep -Fxq "$addr" "$state" || continue
+    flock -w 3 "$lock" "$0" repair "$addr" || logger -t l3-events "repair deferred to guard"
+done < "$base/netlink"
+exit 1

@@ -1,0 +1,45 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Independent IPv4 safety layer. No default policy or other chains changed.
+set -eu
+mode=$1
+shift
+xt() { /usr/sbin/xtables-legacy-multi iptables -w 2 "$@"; }
+rule() {
+    chain=$1; shift
+    if xt -C "$chain" "$@" 2>/dev/null; then
+        if [ "$wanted" = no ]; then
+            case "$mode" in
+                audit) return 1 ;;
+                pre|hold) return 0 ;;
+                *) xt -D "$chain" "$@" ;;
+            esac
+        fi
+    else
+        rc=$?
+        [ "$rc" = 1 ] || return "$rc"
+        if [ "$wanted" = yes ]; then
+            [ "$mode" != audit ] || return 1
+            xt -I "$chain" 1 "$@"
+        fi
+    fi
+    return 0
+}
+case "$mode" in early|pre|post|hold|check|audit|remove) ;; *) exit 2;; esac
+existing=$(xt -S) || exit 1
+owned=$(echo "$existing" | sed -n 's/.*ql-\(dual\|dns\)-\([0-9]*\).*/\2/p')
+if [ "$mode" = audit ]; then
+    rows=$(/usr/local/sbin/l3-members) || exit 1
+    set -- $(echo "$rows" | awk 'NF==2{print $1}')
+fi
+for id in $(printf '%s\n' "$@" $owned | awk '/^[0-9]+$/ && $1>=2 && $1<=254' | sort -nu); do
+    wanted=no
+    if [ "$mode" != remove ]; then
+        for a in "$@"; do [ "$a" != "$id" ] || wanted=yes; done
+    fi
+    addr=@LAN@.$id
+    rule FORWARD -i br-lan -s "$addr" ! -o wg_us0 -m mark ! --mark 0x40000000 -m comment --comment "ql-dual-$id" -j DROP
+    for proto in udp tcp; do
+        rule INPUT -i br-lan -s "$addr" -p "$proto" --dport 53 -m comment --comment "ql-dns-$id" -j DROP
+    done
+done

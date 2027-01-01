@@ -1,0 +1,53 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+state=/etc/l3-tunnel/enabled-clients.txt
+status=/tmp/l3-health.status
+bad=""
+warn() { bad="$bad $1"; }
+check_health() {
+    [ -r "$state" ] || { warn missing-state; return; }
+    bindings=$(/usr/local/sbin/l3-members) || { echo "WARN invalid-binding"; return; }
+    [ -n "$bindings" ] || { echo inactive; return; }
+    /usr/local/sbin/l3-dual audit || warn independent-guard
+    g=$(nft list table inet l3_guard 2>/dev/null || :)
+    t=$(nft list chain inet l3_tunnel prerouting_mark 2>/dev/null || :)
+    c=$(nft list set inet l3_tunnel l3_clients 2>/dev/null || :)
+    r=$(ip -4 rule show)
+    routes=$(ip -4 route show table 199 2>/dev/null || :)
+    echo "$routes" | grep -q '^default dev wg_us0 ' || warn no-wg-route
+    echo "$routes" | grep -q '^blackhole default' || warn no-blackhole
+    echo "$r" | grep -q 'fwmark 0x199/0x199 lookup 199' || warn no-policy
+    echo "$t" | grep -q 'p0-bypass' || warn l3-mark
+    echo "$g" | grep -q 'p1-stun' || warn udp-guard
+    echo "$g" | grep -q 'p1-doh' || warn dns-guard
+    nft list chain inet l3_tunnel forward_killswitch 2>/dev/null | grep -q 'oifname.*reject' || warn no-killswitch
+    nft list chain inet l3_tunnel dstnat_dns 2>/dev/null | grep -q 'l3_clients.*redirect to :10553' || warn dns-nat
+    for id in $(echo "$bindings" | awk '{print $1}'); do
+        addr=@LAN@.$id
+        grep -Fxq "$addr" "$state" || continue
+        mac=$(echo "$bindings" | awk -v i="$id" '$1==i{print $2}')
+        echo "$c" | grep -Fwq "$addr" || warn "missing-$id"
+        echo "$g" | grep -q "p1-end-$id" || warn "guard-$id"
+        echo "$r" | grep -F "from $addr prohibit" | grep -q '^110:' || warn "no-block-$id"
+        echo "$r" | grep -F "from $addr prohibit" | grep -q '^90:' && warn "hold-$id"
+        echo "$r" | grep -Fq "from $addr fwmark 0x40000000 lookup main" || warn "no-bypass-$id"
+        if [ -f /tmp/dhcp.leases ]; then
+            awk -v a="$addr" -v m="$mac" '($3==a && tolower($2)!=m) || ($3!=a && tolower($2)==m) {exit 1}' /tmp/dhcp.leases || warn "lease-$id"
+        fi
+    done
+    last=$(wg show wg_us0 latest-handshakes 2>/dev/null | awk 'NR==1{print $2}')
+    now=$(date +%s)
+    [ -n "$last" ] && [ "$last" -gt 0 ] && [ "$((now-last))" -lt 240 ] || warn stale-handshake
+    nslookup -timeout=2 example.com 127.0.0.1:10553 2>/dev/null | grep -q '^Name:' || warn dns-query
+    if [ -n "$bad" ]; then echo "WARN$bad"; else echo OK; fi
+}
+result=$(check_health)
+[ -n "$result" ] || result=WARN-missing-state
+if [ "${1:-}" = test ]; then echo "$result"; exit; fi
+previous=$(cat "$status" 2>/dev/null || :)
+if [ "$result" != "$previous" ]; then
+    case "$result" in WARN*) level=user.warn;; *) level=user.notice;; esac
+    logger -p "$level" -t l3-health "$result"
+    echo "$result" > "$status"
+fi
